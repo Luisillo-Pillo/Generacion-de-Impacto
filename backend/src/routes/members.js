@@ -53,8 +53,11 @@ const toAdminJson = (member, user, { withLastSeen = true } = {}) => ({
   ...(withLastSeen && { lastSeenAt: user?.lastSeenAt ?? null, online: isOnline(user) }),
 });
 
+// Lista pública del equipo (página Equipo). Por decisión del cliente cada integrante muestra su correo; es el correo de su cuenta, así
+// que sale SOLO el correo: nunca el id de la cuenta, el rol de acceso, la última conexión ni nada más de `User`.
 router.get('/', async (_req, res) => {
-  res.json(await Member.find().sort({ order: 1, createdAt: 1 }).select('-user'));
+  const members = await Member.find().sort({ order: 1, createdAt: 1 }).populate('user', 'email');
+  res.json(members.map((m) => ({ ...m.toObject(), user: undefined, email: m.user?.email || '' })));
 });
 
 // Directorio del panel: nombre, cargo, licenciatura, semestre, grupo, foto, correo y rol de cada integrante, para el Miembro y el Moderador.

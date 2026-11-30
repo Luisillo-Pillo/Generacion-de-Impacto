@@ -1036,6 +1036,42 @@ test('Equipo: se organiza por niveles (presidencia, vicepresidencia y tesorería
   expect(await ancho(2)).toBeGreaterThan(await ancho(3));
 });
 
+test('Equipo: el correo es solo texto (sin enlace), va completo en una sola línea dentro de su tarjeta y quien no lo trae no deja un hueco', async ({ page }) => {
+  await mockApi(page);
+  const largo = 'nombre_compuesto.mat25u@ensfa.edu.mx'; // 36 caracteres
+  await page.route('**/api/members', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify([
+      { _id: 'a', name: 'Presidencia Uno', role: 'Presidente', email: 'presidencia.uno@ensfa.edu.mx' },
+      { _id: 'b', name: 'Vice Dos', role: 'Vicepresidente', email: 'vice_dos.mat25u@ensfa.edu.mx' },
+      { _id: 'c', name: 'Vocal Tres', role: 'Consejera', email: 'mariana_td.mat25u@ensfa.edu.mx' },
+      { _id: 'd', name: 'Vocal Largo', role: 'Consejero', email: largo },
+      { _id: 'e', name: 'Sin Correo', role: 'Secretaría', email: '' },
+    ]),
+  }));
+  for (const [ancho, alto] of [[1280, 720], [768, 900], [390, 800], [360, 700]]) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/equipo');
+    await expect(page.locator('.member').first()).toBeVisible();
+    await expect(page.locator('.member a'), 'el correo no es un enlace').toHaveCount(0);
+    for (const correo of await page.locator('.member-mail').all()) {
+      const caja = await correo.boundingBox();
+      const tarjeta = await correo.locator('xpath=ancestor::article').boundingBox();
+      const estilo = await correo.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const lineas = Math.round(el.getBoundingClientRect().height / parseFloat(cs.lineHeight));
+        return { lineas, ancho: el.scrollWidth, visible: el.clientWidth, tamano: parseFloat(cs.fontSize) };
+      });
+      expect(estilo.lineas, `a ${ancho}px el correo va en una sola línea`).toBe(1);
+      expect(estilo.ancho, `a ${ancho}px el correo no se corta`).toBeLessThanOrEqual(estilo.visible + 1);
+      expect(caja.x + estilo.ancho, `a ${ancho}px el correo cabe dentro de la tarjeta`).toBeLessThanOrEqual(tarjeta.x + tarjeta.width - 8);
+      expect(estilo.tamano, 'letra legible').toBeGreaterThanOrEqual(8);
+    }
+  }
+  await expect(page.locator('.member', { hasText: 'Sin Correo' }).locator('.member-mail')).toHaveCount(0);
+  await expect(page.getByText(largo)).toBeVisible();
+});
+
 test('Equipo: sin presidencia o sin segundo nivel no quedan huecos ni niveles vacíos', async ({ page }) => {
   await mockApi(page);
   await page.route('**/api/members', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ _id: 'a', name: 'Solo Vocal', role: 'Vocal' }]) }));

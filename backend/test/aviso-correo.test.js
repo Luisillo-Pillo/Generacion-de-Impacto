@@ -1,5 +1,6 @@
-// Aviso por correo de mensajes nuevos: solo tipo y urgencia (nunca contenido), agrupa ráfagas, un fallo del correo no afecta a
-// nadie y nunca se manda nada real (las pruebas reemplazan `mail.send`).
+// Aviso por correo de mensajes nuevos: lleva el mensaje completo (decisión del cliente, es su correo personal) pero nunca el código
+// de seguimiento ni la clave; agrupa ráfagas, un fallo del correo no afecta a nadie y nunca se manda nada real (las pruebas
+// reemplazan `mail.send`).
 import { test, before, after, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
@@ -51,7 +52,7 @@ test('sin configurar (sin clave o sin destinatarios) no se manda nada y el buzó
   assert.deepEqual(sent, []);
 });
 
-test('un mensaje nuevo manda un correo con solo el tipo, la urgencia y el enlace al panel', async () => {
+test('un mensaje nuevo manda un correo con el tipo, la urgencia, el asunto, el texto y el enlace al panel', async () => {
   process.env.NOTIFY_EMAIL_TO = 'avisos@test.com, otra@test.com, invalido';
   const res = await enviar(anonimo({ type: 'queja', urgency: 'alta' }));
   assert.equal(res.status, 201);
@@ -64,10 +65,13 @@ test('un mensaje nuevo manda un correo con solo el tipo, la urgencia y el enlace
   assert.match(mail.subject, /urgencia alta/);
   assert.match(mail.text, /Tipo: queja/);
   assert.match(mail.text, /http:\/\/localhost:5173\/admin\/mensajes/, 'enlace al panel (a partir de CORS_ORIGIN)');
-  assert.match(mail.text, /no incluye el contenido/);
+  assert.match(mail.text, /Asunto: Asunto privado del mensaje/);
+  assert.match(mail.text, /Mensaje:\s+Texto privado del mensaje de prueba/);
+  assert.match(mail.text, /anónima/, 'dice que no hay datos de quien escribió');
+  assert.doesNotMatch(mail.text, /Nombre:|Teléfono:/);
 });
 
-test('el correo nunca lleva el contenido del mensaje ni datos personales de quien lo escribe', async () => {
+test('un mensaje con datos lleva todo lo que dejó quien escribió, pero nunca el código de seguimiento ni la clave', async () => {
   const res = await enviar({
     type: 'problema', anonymous: false, consent: true, urgency: 'media',
     name: 'Nombre Secreto Apellido', degree: 'Licenciatura Secreta', semester: '5', phone: '4491234567',
@@ -75,10 +79,13 @@ test('el correo nunca lleva el contenido del mensaje ni datos personales de quie
   });
   assert.equal(res.status, 201, res.text);
   await esperar(() => sent.length === 1);
-  const todo = `${sent[0].subject}\n${sent[0].text}`;
-  for (const secreto of ['Secreto', 'Apellido', 'privado', '4491234567', 'Licenciatura', 'clave-resend-prueba']) {
-    assert.ok(!todo.includes(secreto), `el correo no debe incluir «${secreto}»`);
+  const todo = [sent[0].subject, sent[0].text].join(' | ');
+  for (const dato of ['Nombre: Nombre Secreto Apellido', 'Teléfono: 4491234567', 'Licenciatura: Licenciatura Secreta', 'Semestre: 5', 'Asunto: Asunto privado del mensaje', 'Texto privado del mensaje de prueba']) {
+    assert.ok(todo.includes(dato), `el correo debe incluir «${dato}»`);
   }
+  assert.ok(!todo.includes(res.json.code), 'nunca el código de seguimiento');
+  assert.ok(!todo.includes('clave-resend-prueba'), 'nunca la clave del servicio de correo');
+  assert.doesNotMatch(todo, /anónima/);
 });
 
 test('SITE_URL y MAIL_FROM propios se respetan', async () => {
@@ -105,6 +112,8 @@ test('las ráfagas se juntan: el primero avisa al instante y los siguientes lleg
   assert.equal(sent[1].subject, '3 mensajes nuevos en el buzón');
   assert.match(sent[1].text, /Por tipo: 1 queja, 2 preguntas/);
   assert.match(sent[1].text, /Por urgencia: 1 media, 1 alta, 1 urgente/);
+  assert.equal((sent[1].text.match(/Asunto privado del mensaje/g) ?? []).length, 3, 'el resumen trae cada mensaje completo');
+  assert.match(sent[1].text, /Mensaje 3 de 3/);
   await pausa(500);
   assert.equal(sent.length, 2, 'un solo resumen, sin repetirse');
 
@@ -167,4 +176,21 @@ test('el envío a Resend usa su API HTTPS con la clave en la cabecera, y un erro
   } finally {
     globalThis.fetch = fetchReal;
   }
+});
+
+test('un resumen muy grande enumera 20 mensajes completos y manda el resto al panel', async () => {
+  const { compose } = notify;
+  const lote = Array.from({ length: 25 }, (_, i) => ({ type: 'queja', urgency: 'media', anonymous: true, images: 0, subject: `Asunto ${i + 1}`, body: `Cuerpo ${i + 1}`, at: new Date() }));
+  const { subject, text } = compose(lote, 'http://localhost:5173/admin/mensajes');
+  assert.equal(subject, '25 mensajes nuevos en el buzón');
+  assert.match(text, /Asunto: Asunto 20\b/);
+  assert.doesNotMatch(text, /Asunto: Asunto 21\b/);
+  assert.match(text, /Y 5 más/);
+});
+
+test('las imágenes adjuntas solo se cuentan en el correo (se ven en el panel)', async () => {
+  const { compose } = notify;
+  const { text } = compose([{ type: 'queja', urgency: 'alta', anonymous: true, images: 2, subject: 'Con fotos', body: 'Mira', at: new Date() }], '');
+  assert.match(text, /Imágenes adjuntas: 2/);
+  assert.match(text, /Ábrelo en el panel de administración/);
 });

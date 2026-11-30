@@ -7,18 +7,18 @@
 .org-ambient { inset: -1.5rem -1rem; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent); }
 @container org (min-width: 900px) {
   .tier-decor, .org-ambient { display: block; }
-  .tier-3 .tier-decor { display: none; } /* en el último nivel caben tres tarjetas por fila y los costados quedan muy angostos */
+  .tier-3 .tier-decor { display: none; } /* en el último nivel caben tres tarjetas de 360 px por fila (llenan los 1120 px): no quedan costados */
 }
-@container org (min-width: 1040px) {
-  .tier-3 .tier-decor { display: block; }
+@container org (max-width: 960px) {
+  .tier-2 .tier-decor { display: none; } /* dos tarjetas de 380 px dejan costados muy angostos */
 }
 @container org (min-width: 1100px) {
   .d.wide { display: block; }
 }
-/* El segundo nivel tiene menos espacio a los lados (dos tarjetas de 330 px): sus rótulos y retazos grandes son más chicos */
-.tier-2 .d-tag { width: 170px; font-size: 1.35rem; }
-.tier-2 .d-patch { width: 150px; height: 112px; margin-top: -56px; }
-.tier-2 .d-patch::after { width: 96px; height: 22px; }
+/* El segundo nivel tiene menos espacio a los lados (dos tarjetas de 380 px): sus rótulos y retazos grandes son más chicos */
+.tier-2 .d-tag { width: 135px; font-size: 1.15rem; }
+.tier-2 .d-patch { width: 112px; height: 84px; margin-top: -42px; }
+.tier-2 .d-patch::after { width: 72px; height: 18px; }
 
 /* ---------- Fondo de todo el organigrama ---------- */
 .org-ring { position: absolute; width: 360px; height: 360px; border: 14px solid rgba(212, 20, 28, .09); border-radius: 50%; }

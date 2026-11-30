@@ -43,12 +43,17 @@ test('correo y contraseña son obligatorios, con mínimo de 10 caracteres, sin c
   assert.equal((await t.models.User.countDocuments({ email: 'otro@test.com' })), 0, 'no deben quedar cuentas huérfanas');
 });
 
-test('la API pública del equipo no expone cuentas ni correos', async () => {
+test('la API pública del equipo muestra el correo de cada integrante, pero nada más de la cuenta', async () => {
   const publico = await t.call('GET', '/members');
   assert.equal(publico.status, 200);
   assert.ok(publico.json.length >= 1);
-  assert.ok(publico.json.every((m) => !('user' in m) && !('email' in m)));
-  assert.ok(!publico.text.includes('beto@test.com'));
+  assert.equal(publico.json.find((m) => m.name === 'Beto Prueba').email, 'beto@test.com');
+  assert.ok(publico.json.every((m) => typeof m.email === 'string' && !('user' in m)));
+  // Solo el correo: ni rol de acceso, ni conexión, ni datos internos de la cuenta
+  for (const campo of ['access', 'online', 'lastSeenAt', 'onlineUntil', 'passwordHash']) {
+    assert.ok(publico.json.every((m) => !(campo in m)), `la lista pública no debe incluir «${campo}»`);
+  }
+  assert.ok(!/passwordHash|onlineUntil|lastSeenAt|failedLogins/.test(publico.text));
   assert.equal((await t.call('GET', '/members/all')).status, 401);
   const todos = await t.call('GET', '/members/all', { token });
   assert.ok(todos.json.some((m) => m.email === 'beto@test.com'));

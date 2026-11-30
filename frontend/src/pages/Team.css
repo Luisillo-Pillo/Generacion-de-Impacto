@@ -6,21 +6,28 @@
 .tier + .tier::before { content: ''; position: absolute; left: 50%; top: -2.7rem; width: 4px; height: 2.2rem; margin-left: -2px; background: var(--red); border-radius: 2px; }
 .tier + .tier::after { content: ''; position: absolute; left: 50%; top: -.6rem; width: 12px; height: 12px; margin-left: -6px; background: var(--red); border-radius: 50%; }
 
-.member { display: flex; align-items: center; gap: 1rem; background: #fff; padding: .9rem 1.1rem; text-align: left; border-radius: 4px 14px 4px 14px; box-shadow: 4px 4px 0 var(--red); flex: 0 1 290px; min-width: 0; position: relative; }
+/* Cada tarjeta es su propio contenedor: el correo calcula su tamaño según el ancho de la tarjeta para caber SIEMPRE en una sola línea */
+.member { --mail-fixed: 127px; container-type: inline-size; display: flex; align-items: center; gap: 1rem; background: #fff; padding: .9rem 1.1rem; text-align: left; border-radius: 4px 14px 4px 14px; box-shadow: 4px 4px 0 var(--red); flex: 0 1 360px; min-width: 0; position: relative; }
 .member img, .member .avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; object-fit: cover; margin: 0; border: 3px solid var(--red); font-size: 1.6rem; }
 .member-info { min-width: 0; overflow-wrap: anywhere; }
 .member-info p { margin: 0; }
 .member h3 { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: 1.15rem; margin: 0; }
 .member .role { font-size: .95rem; }
 .member .muted { font-size: .85rem; line-height: 1.35; }
+.member .member-mail {
+  /* Solo texto, en una línea y sin cortarse: el tamaño es lo que cabe en el ancho de los datos (tarjeta menos foto, margen y hueco),
+     con tope de .75rem y mínimo de 8 px (Poppins mide ≈ .55–.6 em por carácter); `--chars` es la cantidad de caracteres del correo (la pone Team.jsx) */
+  margin-top: .15rem; line-height: 1.35; white-space: nowrap; overflow-wrap: normal; color: var(--muted);
+  font-size: clamp(8px, calc((100cqw - var(--mail-fixed)) / (var(--chars, 32) * .6)), .75rem);
+}
 
 /* Nivel 1: presidencia, la tarjeta más grande */
-.tier-1 .member { flex-basis: 400px; padding: 1.1rem 1.3rem; gap: 1.2rem; box-shadow: 6px 6px 0 var(--red); }
+.tier-1 .member { --mail-fixed: 173px; flex-basis: 440px; padding: 1.1rem 1.3rem; gap: 1.2rem; box-shadow: 6px 6px 0 var(--red); }
 .tier-1 .member img, .tier-1 .member .avatar { width: 112px; height: 112px; border-width: 5px; font-size: 2.4rem; }
 .tier-1 .member h3 { font-size: 1.7rem; }
 .tier-1 .member .role { font-size: 1.05rem; }
 /* Nivel 2: vicepresidencia y tesorería */
-.tier-2 .member { flex-basis: 330px; padding: 1rem 1.2rem; box-shadow: 5px 5px 0 var(--red); }
+.tier-2 .member { --mail-fixed: 146px; flex-basis: 380px; padding: 1rem 1.2rem; box-shadow: 5px 5px 0 var(--red); }
 .tier-2 .member img, .tier-2 .member .avatar { width: 92px; height: 92px; border-width: 4px; font-size: 2rem; }
 .tier-2 .member h3 { font-size: 1.35rem; }
 
@@ -35,6 +42,9 @@
   /* En teléfono todas las tarjetas ocupan el ancho y se achican un poco más */
   .tier { gap: .9rem; }
   .member, .tier-1 .member, .tier-2 .member { flex-basis: 100%; }
+  .tier-1 .member { --mail-fixed: 157px; }
+  .tier-2 .member { --mail-fixed: 134px; }
+  .tier-3 .member { --mail-fixed: 119px; }
   .tier-1 .member img, .tier-1 .member .avatar { width: 96px; height: 96px; }
   .tier-2 .member img, .tier-2 .member .avatar { width: 80px; height: 80px; }
   .tier-3 .member img, .tier-3 .member .avatar { width: 68px; height: 68px; }

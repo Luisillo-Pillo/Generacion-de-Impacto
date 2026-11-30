@@ -97,7 +97,8 @@ export async function mockApi(page, { loggedIn = false, role = 'admin', email } 
         ...(role === 'admin' && { lastSeenAt: lastSeenAt ?? (m._id === 'm1' ? '2026-11-09T12:00:00Z' : null), online: online ?? m._id === 'm1' }),
       })));
     }
-    if (path === '/members') return json(route, state.members);
+    // La lista pública también trae el correo de cada integrante (y nada más de su cuenta)
+    if (path === '/members') return json(route, state.members.map((m) => ({ email: `${m._id}@test.com`, ...m })));
     if (path === '/messages' && method === 'POST') {
       state.sent.message = req.postData() || '';
       return json(route, { ok: true, code: CODE }, 201);

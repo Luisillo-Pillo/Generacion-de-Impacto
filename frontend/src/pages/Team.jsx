@@ -44,6 +44,7 @@ export default function Team() {
                     {m.role && <p className="role">{m.role}</p>}
                     {m.degree && <p className="muted">{m.degree}</p>}
                     {semesterGroupLine(m) && <p className="muted">{semesterGroupLine(m)}</p>}
+                    {m.email && <p className="member-mail" style={{ '--chars': m.email.length }}>{m.email}</p>}
                   </div>
                 </article>
               ))}

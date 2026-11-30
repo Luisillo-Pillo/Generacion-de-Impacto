@@ -40,7 +40,11 @@ export default function Privacy() {
             tu navegador, para que no pierdas el código. Nosotros no los recibimos y puedes borrarlos cuando quieras en la página de
             Seguimiento.
           </li>
-          <li><strong>Integrantes de la planilla:</strong> nombre, correo y contraseña (guardada cifrada) para entrar al panel.</li>
+          <li>
+            <strong>Integrantes de la planilla:</strong> nombre, correo y contraseña (guardada cifrada) para entrar al panel. El
+            nombre, el cargo, la licenciatura, el semestre, la foto y el <strong>correo</strong> de cada integrante se muestran
+            públicamente en la página Equipo, para que la comunidad pueda contactarles.
+          </li>
         </ul>
 
         <h2>¿Para qué los usamos?</h2>
@@ -53,14 +57,18 @@ export default function Privacy() {
         <p>
           Solo integrantes de la planilla con una cuenta en el panel (miembros y moderadores). Las imágenes adjuntas son
           privadas y no se pueden abrir sin iniciar sesión. Las acciones del panel se registran (quién hizo qué), sin copiar
-          el contenido de los mensajes.
+          el contenido de los mensajes. Cuando llega un mensaje, se envía además una <strong>copia por correo electrónico</strong> a
+          un integrante de la planilla, mediante un servicio de envío de correo, para que pueda atenderlo sin tener el panel
+          abierto. Esa copia incluye el contenido del mensaje y, si lo enviaste con tus datos, también esos datos; las
+          imágenes no se envían, solo se avisa cuántas hay.
         </p>
 
         <h2>¿Cuánto tiempo los conservamos?</h2>
         <p>
           Mientras se atiende tu mensaje. Los mensajes que se eliminan pasan 30 días en una papelera y después se borran
           definitivamente junto con sus imágenes. Los mensajes ya resueltos o archivados se borran también al cumplirse el plazo de
-          conservación que defina el Consejo Estudiantil.
+          conservación que defina el Consejo Estudiantil. La copia por correo la borra la persona que la recibe, una vez atendido el
+          mensaje.
         </p>
 
         <h2>Tus derechos</h2>
