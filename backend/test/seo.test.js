@@ -6,6 +6,7 @@ import { escapeHtml, plainText, previewFor, renderPreview, renderSitemap, render
 import ogHandler from '../../frontend/api/og.js';
 import sitemapHandler from '../../frontend/api/sitemap.js';
 import robotsHandler from '../../frontend/api/robots.js';
+import { PUBLIC_PAGES, pageBody, renderPage } from '../../frontend/scripts/prerender-lib.mjs';
 
 const ORIGIN = 'https://sitio.example';
 const API = 'https://api.example';
@@ -151,7 +152,44 @@ test('vercel.json: solo los rastreadores de redes sociales van a /api/og; los na
   for (const ua of personasYBuscadores) assert.ok(!patron.test(ua), ua);
 
   // La reescritura general a la app va al final, y sitemap y robots antes que ella
-  assert.deepEqual(vercel.rewrites.at(-1), { source: '/(.*)', destination: '/index.html' });
+  assert.deepEqual(vercel.rewrites.at(-1), { source: '/(.*)', destination: '/app.html' });
   assert.ok(vercel.rewrites.some((r) => r.source === '/sitemap.xml' && r.destination === '/api/sitemap'));
   assert.ok(vercel.rewrites.some((r) => r.source === '/robots.txt' && r.destination === '/api/robots'));
+});
+
+// Prerenderizado (Soft 404 en Google): cada página pública trae su contenido en el HTML, sin esperar a la API
+
+const SHELL = '<!doctype html><html><head><title>Generación de Impacto</title><meta name="description" content="x" /></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>';
+
+test('prerender: cada página pública lleva título, descripción, URL canónica y texto propio en el HTML', () => {
+  for (const page of PUBLIC_PAGES) {
+    const html = renderPage(SHELL, { origin: ORIGIN, page, data: {} });
+    assert.ok(!html.includes('<div id="root"></div>'), `/${page} quedó vacía`);
+    assert.match(html, /<h1>[^<]+<\/h1>/);
+    assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}/${page}" />`));
+    assert.ok(html.includes('<script type="module" src="/assets/index.js"></script>'), 'la app sigue cargando');
+    if (page) assert.ok(html.includes(`<title>${PAGES[page][0]} · Generación de Impacto</title>`));
+  }
+});
+
+test('prerender: lista propuestas, noticias e integrantes escapados y sin el correo de nadie', () => {
+  const data = {
+    proposals: [{ title: '<script>x</script>', objective: 'Objetivo' }],
+    news: [{ title: 'Rally', slug: 'rally navideño', excerpt: 'Ven' }],
+    members: [{ name: 'Ana', role: 'Presidenta', email: 'ana@correo.mx' }],
+  };
+  assert.ok(pageBody('propuestas', data).includes('&lt;script&gt;x&lt;/script&gt;'));
+  assert.ok(!pageBody('propuestas', data).includes('<script>'));
+  assert.ok(pageBody('noticias', data).includes('href="/noticias/rally%20navide%C3%B1o"'));
+  const equipo = pageBody('equipo', data);
+  assert.ok(equipo.includes('Ana · Presidenta') && !equipo.includes('ana@correo.mx'));
+  assert.ok(pageBody('noticias', {}).includes('Aún no hay noticias publicadas.'));
+});
+
+test('vercel.json: las páginas públicas van a su HTML prerenderizado y el resto a la app', () => {
+  const pre = vercel.rewrites.find((r) => r.destination === '/_pre/:page.html');
+  assert.ok(pre && !pre.has, 'falta la regla de las páginas prerenderizadas');
+  const last = vercel.rewrites.at(-1);
+  assert.deepEqual(last, { source: '/(.*)', destination: '/app.html' });
+  assert.ok(vercel.rewrites.indexOf(pre) < vercel.rewrites.length - 1);
 });
