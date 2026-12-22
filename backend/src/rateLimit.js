@@ -31,7 +31,7 @@ export async function hit(scope, id, windowMs) {
     try {
       const doc = await RateLimit.findOneAndUpdate({ key }, update, {
         upsert: true,
-        new: true,
+        returnDocument: 'after',
         updatePipeline: true,
       });
       return { count: doc.count, resetAt: doc.expiresAt };
