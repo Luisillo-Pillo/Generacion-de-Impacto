@@ -209,7 +209,7 @@ router.patch('/:id', panelUserOnly, async (req, res) => {
       update.$unset = { publicReply: 1, publicReplyAt: 1, publicReplyBy: 1 };
     }
   }
-  const msg = await Message.findOneAndUpdate({ _id: req.params.id, deletedAt: null }, update, { new: true });
+  const msg = await Message.findOneAndUpdate({ _id: req.params.id, deletedAt: null }, update, { returnDocument: 'after' });
   if (!msg) return res.status(404).json({ error: 'Mensaje no encontrado' });
   // Solo el tipo de cambio: nunca el texto de la respuesta
   const detail = Object.entries(changes)
@@ -226,7 +226,7 @@ router.post('/:id/notes', panelUserOnly, async (req, res) => {
   const msg = await Message.findOneAndUpdate(
     { _id: req.params.id, deletedAt: null },
     { $push: { notes: { authorName: req.user.name, text, at: new Date() } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!msg) return res.status(404).json({ error: 'Mensaje no encontrado' });
   await audit(req, 'mensaje.nota', 'mensaje', msg._id, 'Agregó una nota interna');
@@ -245,7 +245,7 @@ router.delete('/:id', adminOnly, async (req, res) => {
 });
 
 router.post('/:id/restore', adminOnly, async (req, res) => {
-  const msg = await Message.findOneAndUpdate({ _id: req.params.id, deletedAt: { $ne: null } }, { $unset: { deletedAt: 1 } }, { new: true });
+  const msg = await Message.findOneAndUpdate({ _id: req.params.id, deletedAt: { $ne: null } }, { $unset: { deletedAt: 1 } }, { returnDocument: 'after' });
   if (!msg) return res.status(404).json({ error: 'El mensaje no está en la papelera' });
   await audit(req, 'mensaje.restaurar', 'mensaje', msg._id, 'Restauró un mensaje de la papelera');
   publish('messages');

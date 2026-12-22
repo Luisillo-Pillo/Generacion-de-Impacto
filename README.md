@@ -288,9 +288,16 @@ Cuarta revisión (2026-11-09), tras el rediseño del equipo, la decoración, el 
 - **Respaldos y limpieza programada:** crear el bucket privado (Backblaze B2 o Cloudflare R2) y los secretos de `backup.yml` y `purge.yml`, generar la llave `age` y **probar una restauración** (ver «Respaldos»).
 - **Verificar ya publicado:** (1) la vista previa de un enlace de noticia en el depurador de Facebook y por WhatsApp, `/sitemap.xml` y `/robots.txt`; (2) el CI de GitHub tras cada subida; (3) activar la CSP (cambiar `Content-Security-Policy-Report-Only` por `Content-Security-Policy` en `frontend/vercel.json`) tras una semana sin avisos en la consola del sitio publicado.
 - **Monitoreo:** crear el monitor de UptimeRobot y, si se quiere, las cuentas de Sentry (ver «Monitoreo»). Prueba con NVDA del envío de un mensaje (ver «Accesibilidad»).
-- **Dependabot:** los PR de actualización mayor (React 19, ESLint 10, Vite 8, Mongoose 9, etc.) no se fusionan sin migrar y probar; los que fallen en el CI se pueden cerrar o dejar abiertos.
+- **Dependabot:** los PR de actualización mayor (React 19, ESLint 10, Vite 8, etc.) no se fusionan sin migrar y probar; los que fallen en el CI se pueden cerrar o dejar abiertos.
 
 ## 10. Registro de cambios
+
+### 2026-12-22 — Dependencias actualizadas, auditoría en 0 (0.25.5)
+- **Problema:** el paso `npm audit --omit=dev --audit-level=high` del CI fallaba también en `main` por avisos de seguridad en `mongodb` (vía Mongoose 8, crítico), `react-router`, `minimatch`, `glob` y `semver`; con dependencias de desarrollo se sumaban `vite` y `mongodb-memory-server`.
+- **Qué:** Mongoose 8 → **9.13.6** (driver `mongodb` 7.10) y `mongodb-memory-server` 11 → 12 (Mongoose 8 no tiene una versión con el driver corregido). `react-router-dom` 7.18.8, `vite` 6.4.6 y el resto de dependencias a su última versión compatible dentro del mismo rango (`npm update`). `npm audit` queda en **0 vulnerabilidades**, incluidas las de desarrollo.
+- **Migración a Mongoose 9:** las tres llamadas con `findOneAndUpdate(..., { new: true })` usan ahora `returnDocument: 'after'` (`new` quedó obsoleto). El resto del código ya cumplía (sin middleware con `next()`, la tubería de `rateLimit.js` ya llevaba `updatePipeline: true`).
+- **Node:** Mongoose 9 pide Node **≥ 20.19**; `engines` de la raíz se ajustó. Render (`NODE_VERSION` 22), Vercel y el CI (Node 22) ya cumplen.
+- **Sin cambiar (actualizaciones mayores pendientes, requieren migrar):** React 19, Vite 8, `@vitejs/plugin-react` 6, ESLint 10, Helmet 9 y concurrently 10.
 
 ### 2026-12-14 — Páginas con contenido en el HTML para Google (Soft 404) (0.25.4)
 - **Problema:** Search Console avisó (14 dic) que páginas del mapa del sitio no se indexan por «Soft 404». Cada dirección respondía con el mismo `index.html` vacío (`<div id="root"></div>`) y el contenido llegaba por JavaScript desde la API de Render, que en el plan gratuito se duerme y tarda casi un minuto en despertar. Google renderizaba la página antes de que llegaran los datos y solo veía «Cargando…».
