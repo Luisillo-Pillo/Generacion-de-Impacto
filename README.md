@@ -292,6 +292,13 @@ Cuarta revisión (2026-11-09), tras el rediseño del equipo, la decoración, el 
 
 ## 10. Registro de cambios
 
+### 2026-12-14 — Páginas con contenido en el HTML para Google (Soft 404) (0.25.4)
+- **Problema:** Search Console avisó (14 dic) que páginas del mapa del sitio no se indexan por «Soft 404». Cada dirección respondía con el mismo `index.html` vacío (`<div id="root"></div>`) y el contenido llegaba por JavaScript desde la API de Render, que en el plan gratuito se duerme y tarda casi un minuto en despertar. Google renderizaba la página antes de que llegaran los datos y solo veía «Cargando…».
+- **Qué:** `npm run build` ahora corre `frontend/scripts/prerender.mjs` después de `vite build`. Escribe `dist/index.html` (inicio) y `dist/_pre/<página>.html` para propuestas, noticias, buzón, seguimiento, equipo y privacidad, cada uno con su título, descripción, URL canónica y contenido (propuestas, noticias e integrantes leídos de la API durante el build, con reintentos mientras despierta; sin correos). React reemplaza ese HTML al cargar. El `index.html` vacío de siempre queda como `dist/app.html` para el resto de rutas (noticia individual, acceso, panel, 404). `vercel.json`: cada página pública va a su archivo de `_pre` y la regla general apunta a `/app.html`.
+- **404:** la página «no encontrada» y una noticia que no existe agregan `<meta name="robots" content="noindex">` (`usePageMeta({ noindex })`), para que Google no las cuente como páginas vacías.
+- **A tener presente:** el contenido del HTML es el del último build; las noticias nuevas aparecen en la app al momento y en el HTML con el siguiente despliegue. Mantener despierta la API (monitor de UptimeRobot, ver «Monitoreo») ayuda a Google y a los visitantes.
+- Pruebas: 3 nuevas en `backend/test/seo.test.js` (contenido y etiquetas de cada página, escape y sin correos, reglas de `vercel.json`).
+
 ### 2026-11-29 — El correo de la tarjeta de Equipo, solo texto y en una línea (0.25.3)
 - **Qué:** en `/equipo` el correo ya no es un enlace `mailto:` (es solo texto) y **nunca se parte en dos líneas ni se corta**. Cada tarjeta es ahora su propio contenedor (`container-type: inline-size`) y el correo calcula su tamaño con el ancho de la tarjeta y su cantidad de caracteres (`--chars`, puesta por `Team.jsx`): tope de .75rem y mínimo de 8 px, `white-space: nowrap`.
 - **Tarjetas más anchas:** nivel 1 de 400 a 440 px, nivel 2 de 330 a 380 y nivel 3 de 290 a 360 (tres por fila llenan los 1120 px del contenedor). Por eso la decoración del nivel 3 se quitó (ya no quedan costados) y la del nivel 2 se achicó y se oculta con organigramas menores de 960 px.

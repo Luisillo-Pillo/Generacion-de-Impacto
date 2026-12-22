@@ -47,7 +47,7 @@ function ScrollToTop() {
 }
 
 function NotFound() {
-  usePageMeta({ title: 'Página no encontrada' });
+  usePageMeta({ title: 'Página no encontrada', noindex: true });
   return (
     <section className="section paper page-min">
       <div className="container narrow">

@@ -8,7 +8,8 @@
     { "source": "/noticias/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|WhatsApp|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|Applebot|SkypeUriPreview).*" }], "destination": "/api/og?slug=:slug" },
     { "source": "/:page(propuestas|noticias|buzon|seguimiento|equipo|privacidad)", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|WhatsApp|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|Applebot|SkypeUriPreview).*" }], "destination": "/api/og?page=:page" },
     { "source": "/", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|WhatsApp|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest|Applebot|SkypeUriPreview).*" }], "destination": "/api/og" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/:page(propuestas|noticias|buzon|seguimiento|equipo|privacidad)", "destination": "/_pre/:page.html" },
+    { "source": "/(.*)", "destination": "/app.html" }
   ],
   "headers": [
     {

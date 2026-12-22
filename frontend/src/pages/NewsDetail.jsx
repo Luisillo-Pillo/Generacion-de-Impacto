@@ -9,7 +9,7 @@ import './NewsDetail.css';
 export default function NewsDetail() {
   const { slug } = useParams();
   const { data: n, error, loading } = useFetch(`/news/${slug}`);
-  usePageMeta({ title: n?.title, description: n?.excerpt || n?.body?.replace(/[*_#>[\]()`-]/g, '').slice(0, 160), image: n?.coverImage ? fileUrl(n.coverImage, undefined, { og: true }) : undefined, type: 'article' });
+  usePageMeta({ title: n?.title, description: n?.excerpt || n?.body?.replace(/[*_#>[\]()`-]/g, '').slice(0, 160), image: n?.coverImage ? fileUrl(n.coverImage, undefined, { og: true }) : undefined, type: 'article', noindex: error === 'Noticia no encontrada' });
 
   return (
     <section className="section paper page-min">
